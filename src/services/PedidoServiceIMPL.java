@@ -23,8 +23,8 @@ public class PedidoServiceIMPL implements PedidoService {
     public Pedido registrar(Cliente cliente, TipoPedido tipo, LocalDate data, LocalTime horario,
                             double quantidade, String observacao) {
         Pedido pedido = new Pedido(cliente, tipo, data, horario, quantidade, observacao);
-        repository.salvar(pedido);
-        return pedido;
+        int id = repository.salvar(pedido);
+        return new Pedido(id, cliente, tipo, data, horario, quantidade, observacao, false);
     }
 
     @Override

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 /**
  * Converte e valida o que o usuário digita (console e tela usam as mesmas regras).
@@ -12,8 +13,12 @@ import java.time.format.DateTimeParseException;
  */
 public final class Entrada {
 
-    public static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    public static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+    // uuuu (e não yyyy) porque o modo STRICT exige ano com era definida: assim 31/02 é recusado
+    // em vez de ser "ajustado" para 28/02.
+    public static final DateTimeFormatter DATA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter HORA =
+            DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private Entrada() {
     }

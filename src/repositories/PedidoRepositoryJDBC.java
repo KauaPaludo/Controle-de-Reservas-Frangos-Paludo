@@ -13,11 +13,11 @@ import java.util.List;
 public class PedidoRepositoryJDBC implements PedidoRepository {
 
     @Override
-    public void salvar(Pedido p) {
+    public int salvar(Pedido p) {
         String sql = "INSERT INTO pedido (nome_cliente, telefone, tipo, horario, quantidade, observacao, data_retirada) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Conexao.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, p.getCliente().getName());
             ps.setString(2, p.getCliente().getNumber());
             ps.setString(3, p.getTipo().name());
@@ -26,6 +26,12 @@ public class PedidoRepositoryJDBC implements PedidoRepository {
             ps.setString(6, p.getObservacao());
             ps.setString(7, p.getData().toString());
             ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getInt(1);
+                }
+            }
+            throw new SQLException("O banco não devolveu o id do pedido salvo.");
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao salvar pedido", e);
         }
