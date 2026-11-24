@@ -34,3 +34,4 @@ bin/
 ### Maven / banco local ###
 target/
 *.db
+.opencode/

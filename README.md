@@ -30,13 +30,21 @@ Recursos extras do PWA: excluir pedido, salvar e restaurar backup em arquivo JSO
 - Java Swing (interface gráfica)
 - JUnit 5 (testes)
 - [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) (servidor MCP para uso com IA)
-- HTML, CSS e JavaScript puros, com service worker (PWA)
+- **PWA:** React 18 e htm (arquivos locais, sem etapa de build), JavaScript modular (ES Modules), CSS e service worker
 
 ## Estrutura do projeto
 
 ```
 .
-├── docs/                    # PWA (index.html, manifest, service worker, ícones) e MCP.md
+├── docs/                    # PWA publicado pelo GitHub Pages
+│   ├── index.html           # página única (casca do app)
+│   ├── css/app.css          # tokens, tema claro/escuro e layout
+│   ├── js/                  # frontend em módulos ES (ver abaixo)
+│   ├── lib/                 # React e htm servidos junto com o app
+│   ├── sw.js                # service worker (modo offline)
+│   ├── manifest.webmanifest # instalação na tela inicial
+│   ├── icon-*.png           # ícones
+│   └── MCP.md               # documentação do servidor MCP
 ├── src/
 │   ├── application/         # Program (console), ProgramGUI (janela) e ProgramMCP (servidor MCP)
 │   ├── database/            # Conexao: conexão e criação das tabelas
@@ -50,6 +58,22 @@ Recursos extras do PWA: excluir pedido, salvar e restaurar backup em arquivo JSO
 ```
 
 O código-fonte fica direto em `src` (e não em `src/main/java`), e os testes ficam em `test`. Essa configuração está no `pom.xml`.
+
+### Frontend do PWA
+
+O PWA não precisa de Node nem de etapa de build: o `index.html` carrega o React 18 e o htm de `docs/lib/`, e os módulos ES de `docs/js/` fazem o resto.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `js/domain.js` | Regras puras: validação, formatação, filtros, totais e leitura/gravação do `localStorage` |
+| `js/estado.js` | Context + reducer dos pedidos, avisos (toasts), confirmação e hooks (`useDebounce`, `useDiaAtual`) |
+| `js/ui.js` | Componentes reutilizáveis (modal com foco controlado, campo com erro, vazio, limite de erro) |
+| `js/formulario.js` | Formulário controlado, com erro por campo e foco no primeiro problema |
+| `js/lista.js` | Filtros, resumo "falta preparar" e lista com linhas memoizadas |
+| `js/app.js` | Casca do app e ações de backup |
+| `js/main.js` | Montagem do React, persistência do armazenamento e registro do service worker |
+
+Os pedidos continuam na chave `pedidos-v1` e o backup continua no formato `{ "versao": 1, "pedidos": [...] }`, iguais aos da versão anterior — quem já usa o PWA não perde os dados ao atualizar.
 
 ## Como executar o aplicativo Java
 
@@ -131,7 +155,7 @@ A pasta `docs/` contém o aplicativo web. Para usá-lo:
 
 Depois de aberto uma vez com internet, o app também funciona offline. Os pedidos ficam guardados **no navegador do tablet**, então use **Salvar backup** de vez em quando para guardar uma cópia em arquivo.
 
-Para testar no computador sem misturar com os dados do tablet, rode um servidor local dentro da pasta `docs/` (por exemplo, `python -m http.server 8000`) e abra `http://localhost:8000`.
+Para testar no computador sem misturar com os dados do tablet, rode um servidor local dentro da pasta `docs/` e abra o endereço indicado. Qualquer servidor estático serve: `python -m http.server 8000`, `npx serve docs` ou a extensão Live Server do VS Code. Abrir o `index.html` direto como arquivo (`file://`) mostra a tela, mas o modo offline e a instalação só funcionam em `http://` ou `https://`.
 
 ## Autor
 

@@ -104,17 +104,33 @@ Envie as mensagens JSON-RPC direto no stdin do processo. No Windows, um exemplo 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$jar = "target\pedidos-mcp.jar"
+$jar = (Resolve-Path "target\pedidos-mcp.jar").Path
 $db  = Join-Path $env:TEMP "pedidos-teste.db"
 
-$json = @(
+$psi = [Diagnostics.ProcessStartInfo]::new()
+$psi.FileName = "java"
+$psi.Arguments = "-Dpedidos.db=$db -jar `"$jar`""
+$psi.UseShellExecute = $false
+$psi.RedirectStandardInput = $true
+$psi.RedirectStandardOutput = $true
+$servidor = [Diagnostics.Process]::Start($psi)
+
+$mensagens = @(
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"teste","version":"1.0"}}}'
   '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"resumo_do_dia","arguments":{}}}'
-) -join "`n"
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"resumo_do_dia","arguments":{}}}'
+)
 
-$json | java "-Dpedidos.db=$db" -jar $jar
+foreach ($m in $mensagens) {
+    $servidor.StandardInput.WriteLine($m)
+    $servidor.StandardInput.Flush()
+    Start-Sleep -Milliseconds 200
+}
+
+# initialize e tools/call respondem; a notificação não.
+1..2 | ForEach-Object { $servidor.StandardOutput.ReadLine() }
+
+$servidor.StandardInput.Close()
 ```
 
-A saída são três linhas JSON-RPC (`initialize`, `tools/list` e `tools/call`; a notificação não responde). Para não poluir os pedidos reais, use sempre um banco separado (`-Dpedidos.db=...`) nesse tipo de teste.
+A saída são duas linhas JSON-RPC: a resposta do `initialize` e a do `resumo_do_dia`. As respostas são lidas **antes** de fechar o stdin, porque o servidor encerra quando o cliente fecha a entrada (num cliente real o stdin fica aberto durante toda a sessão). Para não poluir os pedidos reais, use sempre um banco separado (`-Dpedidos.db=...`) nesse tipo de teste.
