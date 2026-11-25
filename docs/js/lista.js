@@ -221,6 +221,20 @@ export function SecaoPedidos({
           </button>`}
         />
       `
+    } else if (!filtrosAtivos) {
+      vazio = html`
+        <${Vazio}
+          titulo="Nenhum pedido para hoje"
+          descricao=${`Há ${contar(totalGeral, 'pedido', 'pedidos')} em outros dias.`}
+          acao=${html`<button
+            type="button"
+            className="botao"
+            onClick=${() => aoMudar({ todosOsDias: true })}
+          >
+            Ver todos os dias
+          </button>`}
+        />
+      `
     } else {
       vazio = html`
         <${Vazio}
@@ -240,7 +254,9 @@ export function SecaoPedidos({
         <div>
           <h2 id="titulo-pedidos">Pedidos</h2>
           <p className="painel__dica">
-            ${lista.length} de ${contar(totalGeral, 'pedido', 'pedidos')}${filtrosAtivos ? ' com filtros' : ''}
+            ${lista.length} de ${contar(totalGeral, 'pedido', 'pedidos')}${filtrosAtivos
+              ? ' com filtros'
+              : ''}
           </p>
         </div>
         <span className="painel__dia">${dataPorExtenso(filtros.todosOsDias ? null : filtros.dia)}</span>

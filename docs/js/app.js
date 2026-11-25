@@ -53,8 +53,15 @@ export function App() {
 
   // Sem virtualização: a lista do dia é curta e cabe inteira na tela do tablet.
   const lista = useMemo(
-    () => filtrarPedidos(pedidos, { ...filtros, busca: buscaAdiada }),
-    [pedidos, filtros, buscaAdiada],
+    () =>
+      filtrarPedidos(pedidos, {
+        dia: filtros.dia,
+        todosOsDias: filtros.todosOsDias,
+        status: filtros.status,
+        tipo: filtros.tipo,
+        busca: buscaAdiada,
+      }),
+    [pedidos, filtros.dia, filtros.todosOsDias, filtros.status, filtros.tipo, buscaAdiada],
   )
 
   const totais = useMemo(
@@ -75,7 +82,15 @@ export function App() {
         (filtros.tipo === 'todos' || p.tipo === filtros.tipo) &&
         (!busca || normalizar(p.nome).includes(busca)),
     )
-  }, [pedidos, lista.length, filtros, buscaAdiada])
+  }, [
+    pedidos,
+    lista.length,
+    filtros.status,
+    filtros.dia,
+    filtros.todosOsDias,
+    filtros.tipo,
+    buscaAdiada,
+  ])
 
   function exportar() {
     const url = URL.createObjectURL(
