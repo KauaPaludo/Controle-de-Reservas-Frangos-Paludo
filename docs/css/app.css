@@ -202,7 +202,7 @@ h3 {
 
 @media (min-width: 1000px) {
   .layout {
-    grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+    grid-template-columns: minmax(420px, 500px) minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -577,7 +577,7 @@ h3 {
 }
 
 .aba {
-  flex: 1 1 110px;
+  flex: 1 1 92px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
