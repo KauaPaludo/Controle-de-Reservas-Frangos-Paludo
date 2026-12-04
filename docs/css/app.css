@@ -205,14 +205,6 @@ h3 {
     grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
     align-items: start;
   }
-
-  .painel--novo {
-    position: sticky;
-    top: 84px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
 }
 
 .painel {
