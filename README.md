@@ -1,6 +1,6 @@
 # Controle de Reservas - Frangos Paludo
 
-Sistema para registrar e acompanhar **pedidos de retirada** de **frango** (por unidade) e **carne assada** (por peso em kg). Ele mostra o que ainda falta preparar em cada dia e permite marcar os pedidos como retirados.
+Sistema para registrar e acompanhar **pedidos de retirada** de **frango** (por unidade), **carne assada** (por peso em kg) e **outros produtos** (com descrição livre de produto e peso). Um mesmo pedido pode misturar frango, carne e outros. Ele mostra o que ainda falta preparar em cada dia e permite marcar os pedidos como retirados.
 
 O projeto tem duas versões independentes:
 
@@ -13,11 +13,15 @@ O projeto tem duas versões independentes:
 
 ## Funcionalidades
 
-- Cadastro de pedido com nome, telefone (opcional), tipo, data, horário de retirada, quantidade ou peso e observação
+- Cadastro de pedido com nome, telefone (opcional), data, horário de retirada, um ou mais itens e observação
+- **Pedido misto:** frango, carne assada e outros no mesmo pedido (qualquer combinação, no mínimo um item)
 - **Frango** em unidades, aceitando meio frango (por exemplo `1,5`); **carne assada** em kg (por exemplo `1,5`)
+- **Outros** com quantidade em unidades e um campo livre para descrever o produto e o peso (por exemplo `2 kg de costela`)
+- Abas explícitas por tipo: **Todos, Frango, Carne assada e Outros**; um pedido misto aparece em cada aba correspondente
 - Lista de pedidos com filtros por dia, status (pendentes, retirados ou todos), tipo e nome
-- Total "falta preparar" por tipo, considerando só os pedidos ainda não retirados
-- Marcar pedido como retirado e desfazer a retirada
+- **Edição de qualquer pedido** (nome, telefone, itens, data, horário e observação), mantendo o identificador e o status de retirada
+- Total "falta preparar" por tipo (incluindo Outros), considerando só os pedidos ainda não retirados
+- Marcar pedido como retirado e desfazer a retirada (vale para o pedido inteiro)
 - Validação do que é digitado (telefone com 10 ou 11 dígitos, data `dd/MM/aaaa`, horário `HH:mm`)
 
 Recursos extras do PWA: excluir pedido, salvar e restaurar backup em arquivo JSON, limpar pedidos antigos já retirados e uso offline.
@@ -65,15 +69,15 @@ O PWA não precisa de Node nem de etapa de build: o `index.html` carrega o React
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `js/domain.js` | Regras puras: validação, formatação, filtros, totais e leitura/gravação do `localStorage` |
+| `js/domain.js` | Regras puras: itens mistos, validação, formatação, filtros, totais e leitura/gravação do `localStorage` |
 | `js/estado.js` | Context + reducer dos pedidos, avisos (toasts), confirmação e hooks (`useDebounce`, `useDiaAtual`) |
 | `js/ui.js` | Componentes reutilizáveis (modal com foco controlado, campo com erro, vazio, limite de erro) |
-| `js/formulario.js` | Formulário controlado, com erro por campo e foco no primeiro problema |
-| `js/lista.js` | Filtros, resumo "falta preparar" e lista com linhas memoizadas |
+| `js/formulario.js` | Formulário controlado de criação/edição, com vários itens, erro por campo e foco no primeiro problema |
+| `js/lista.js` | Abas por tipo, filtros, resumo "falta preparar", lista memoizada e modal de edição |
 | `js/app.js` | Casca do app e ações de backup |
 | `js/main.js` | Montagem do React, persistência do armazenamento e registro do service worker |
 
-Os pedidos continuam na chave `pedidos-v1` e o backup continua no formato `{ "versao": 1, "pedidos": [...] }`, iguais aos da versão anterior — quem já usa o PWA não perde os dados ao atualizar.
+Os pedidos continuam na chave `pedidos-v1`. Cada pedido guarda uma lista `itens` (tipo `F`, `C` ou `O`, quantidade e, em Outros, o produto/peso); pedidos antigos com `tipo`/`qtd` são convertidos automaticamente na leitura, sem perder dados. O backup passa a ser gravado no formato `{ "versao": 2, "pedidos": [...] }` e a restauração aceita tanto a versão 2 quanto os backups antigos `{ "versao": 1, "pedidos": [...] }`.
 
 ## Como executar o aplicativo Java
 

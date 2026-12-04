@@ -166,12 +166,19 @@ export function PedidosProvider({ children }) {
     () => ({
       pedidos,
       adicionar: pedido => aplicar({ type: 'adicionar', pedido }),
+      editar: pedido => {
+        if (!estadoRef.current.some(p => p.id === pedido.id)) {
+          avisar('Este pedido não está mais na lista. Ele pode ter sido excluído em outra aba.', 'erro')
+          return false
+        }
+        return aplicar({ type: 'editar', pedido })
+      },
       alternar: id => aplicar({ type: 'alternar', id }),
       excluir: id => aplicar({ type: 'excluir', id }),
       excluirVarios: ids => aplicar({ type: 'excluirVarios', ids }),
       importar: novos => aplicar({ type: 'importar', pedidos: novos }),
     }),
-    [pedidos, aplicar],
+    [pedidos, aplicar, avisar],
   )
 
   return html`<${PedidosContext.Provider} value=${valor}>${children}</${PedidosContext.Provider}>`

@@ -1,6 +1,6 @@
 // sw.js — deixa o app offline depois da primeira visita.
 // A versão do cache muda a cada release para o tablet descartar os arquivos antigos.
-const V = 'pedidos-v2'
+const V = 'pedidos-v3'
 const ARQ = [
   './',
   'index.html',

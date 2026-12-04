@@ -11,6 +11,7 @@ import {
   normalizar,
   pedidosAntigos,
   serializarBackup,
+  temTipo,
 } from './domain.js'
 import { useAvisos, useConfirmacao, useDebounce, useDiaAtual, usePedidos } from './estado.js'
 import { FormularioPedido } from './formulario.js'
@@ -44,12 +45,12 @@ export function App() {
   const aoMudar = mudanca => setFiltros(atual => ({ ...atual, ...mudanca }))
   const aoLimpar = () => setFiltros(filtrosPadrao(diaAtual))
 
-  const filtrosAtivos =
+  const outrosFiltrosAtivos =
     filtros.todosOsDias ||
     filtros.dia !== diaAtual ||
     filtros.status !== 'pendentes' ||
-    filtros.tipo !== 'todos' ||
     filtros.busca.trim() !== ''
+  const filtrosAtivos = outrosFiltrosAtivos || filtros.tipo !== 'todos'
 
   // Sem virtualização: a lista do dia é curta e cabe inteira na tela do tablet.
   const lista = useMemo(
@@ -79,7 +80,7 @@ export function App() {
       p =>
         p.retirado &&
         (!dia || p.data === dia) &&
-        (filtros.tipo === 'todos' || p.tipo === filtros.tipo) &&
+        temTipo(p, filtros.tipo) &&
         (!busca || normalizar(p.nome).includes(busca)),
     )
   }, [
@@ -194,6 +195,7 @@ export function App() {
         aoMudar=${aoMudar}
         aoLimpar=${aoLimpar}
         filtrosAtivos=${filtrosAtivos}
+        outrosFiltrosAtivos=${outrosFiltrosAtivos}
         dia=${filtros.dia}
         lista=${lista}
         totais=${totais}

@@ -1,13 +1,39 @@
 // js/domain.js
 // Regras de negócio do PWA. As validações espelham util/Entrada.java e o formato
-// salvo é o mesmo de antes (chave "pedidos-v1"), para não perder os pedidos que já
-// estão no tablet nem invalidar os backups antigos.
+// continua na chave "pedidos-v1", agora com uma lista de itens por pedido
+// (frango, carne e outros). Pedidos antigos com tipo/quantidade únicos são
+// convertidos na leitura, e o backup versão 2 ainda lê os backups versão 1.
 
 export const CHAVE = 'pedidos-v1'
 export const OBS_PADRAO = 'Sem observações'
 export const TIPOS = {
-  F: { id: 'F', rotulo: 'Frango', unidade: 'un', curto: 'Frango' },
-  C: { id: 'C', rotulo: 'Carne assada', unidade: 'kg', curto: 'Carne' },
+  F: {
+    id: 'F',
+    rotulo: 'Frango',
+    unidade: 'un',
+    curto: 'Frango',
+    classe: 'frango',
+    icone: '🍗',
+    descricao: 'por unidade',
+  },
+  C: {
+    id: 'C',
+    rotulo: 'Carne assada',
+    unidade: 'kg',
+    curto: 'Carne',
+    classe: 'carne',
+    icone: '🥩',
+    descricao: 'por peso',
+  },
+  O: {
+    id: 'O',
+    rotulo: 'Outros',
+    unidade: 'un',
+    curto: 'Outros',
+    classe: 'outros',
+    icone: '📦',
+    descricao: 'produto e peso',
+  },
 }
 
 // ------------------------------------------------------------------ datas
@@ -80,6 +106,50 @@ export function contar(quantidade, singular, plural = `${singular}s`) {
   return `${quantidade} ${quantidade === 1 ? singular : plural}`
 }
 
+// ------------------------------------------------------------------ itens
+
+/**
+ * Lista de itens de um pedido, aceitando também o formato antigo {tipo, qtd}.
+ * É a única porta de entrada para exibir/filtrar/somar pedidos, então dados
+ * antigos continuam funcionando mesmo antes de serem regravados.
+ */
+export function itensDoPedido(pedido) {
+  if (Array.isArray(pedido?.itens) && pedido.itens.length) return pedido.itens
+  if (pedido && TIPOS[pedido.tipo] && Number(pedido.qtd) > 0) {
+    return [
+      {
+        tipo: pedido.tipo,
+        qtd: Number(pedido.qtd),
+        ...(pedido.tipo === 'O' ? { produto: String(pedido.produto ?? '') } : {}),
+      },
+    ]
+  }
+  return []
+}
+
+export function temTipo(pedido, tipo) {
+  return tipo === 'todos' || itensDoPedido(pedido).some(item => item.tipo === tipo)
+}
+
+/** Junta itens do mesmo tipo; em Outros, só junta o mesmo produto. */
+export function consolidarItens(itens) {
+  const mapa = new Map()
+  const ordem = []
+
+  for (const item of itens) {
+    const chave = item.tipo === 'O' ? `O|${normalizar(item.produto)}` : item.tipo
+    const existente = mapa.get(chave)
+    if (existente) {
+      existente.qtd += Number(item.qtd)
+    } else {
+      mapa.set(chave, { ...item, qtd: Number(item.qtd) })
+      ordem.push(chave)
+    }
+  }
+
+  return ordem.map(chave => mapa.get(chave))
+}
+
 // ------------------------------------------------------------------ validação
 
 function falhar(mensagem) {
@@ -121,6 +191,12 @@ export function validarUnidades(valor) {
   return n
 }
 
+export function validarProduto(valor) {
+  const produto = String(valor ?? '').trim()
+  if (produto.length > 120) falhar('O produto/peso deve ter no máximo 120 caracteres.')
+  return produto
+}
+
 export function validarData(valor) {
   const iso = String(valor ?? '').trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) falhar('Informe a data de retirada.')
@@ -148,10 +224,37 @@ export function validarObservacao(valor) {
 
 // ------------------------------------------------------------------ persistência
 
+function itemSalvo(item) {
+  if (!item || typeof item !== 'object' || !TIPOS[item.tipo]) return null
+  const qtd = Number(item.qtd)
+  if (!(qtd > 0) || qtd > 999) return null
+  const normalizado = { tipo: item.tipo, qtd }
+  if (item.tipo === 'O') normalizado.produto = String(item.produto ?? '').trim()
+  return normalizado
+}
+
+function pedidoSalvo(p) {
+  if (!p || typeof p !== 'object') return null
+  if (typeof p.id !== 'string' || !p.id) return null
+  const itens = itensDoPedido(p).map(itemSalvo).filter(Boolean)
+  if (!itens.length) return null
+  return {
+    id: p.id,
+    nome: String(p.nome ?? '').trim(),
+    tel: String(p.tel ?? '').replace(/\D/g, ''),
+    data: String(p.data ?? ''),
+    hora: String(p.hora ?? ''),
+    obs: String(p.obs ?? '').trim() || OBS_PADRAO,
+    retirado: Boolean(p.retirado),
+    itens,
+  }
+}
+
 export function carregarPedidos() {
   try {
     const bruto = JSON.parse(localStorage.getItem(CHAVE))
-    return Array.isArray(bruto) ? bruto : []
+    if (!Array.isArray(bruto)) return []
+    return bruto.map(pedidoSalvo).filter(Boolean)
   } catch {
     return []
   }
@@ -171,24 +274,23 @@ export function salvarPedidos(pedidos) {
 }
 
 export function serializarBackup(pedidos) {
-  return JSON.stringify({ versao: 1, pedidos }, null, 1)
+  return JSON.stringify({ versao: 2, pedidos }, null, 1)
 }
 
-function pedidoValido(p) {
-  return (
-    p &&
-    typeof p.id === 'string' &&
-    p.id !== '' &&
-    typeof p.nome === 'string' &&
-    p.nome.trim() !== '' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(p.data) &&
-    /^\d{2}:\d{2}$/.test(p.hora) &&
-    (p.tipo === 'F' || p.tipo === 'C') &&
-    Number(p.qtd) > 0
-  )
+function itemBackup(item) {
+  if (!item || typeof item !== 'object' || !TIPOS[item.tipo]) return null
+  try {
+    const qtd = item.tipo === 'C' ? validarPeso(item.qtd) : validarUnidades(item.qtd)
+    if (item.tipo === 'O') {
+      return { tipo: item.tipo, qtd, produto: validarProduto(item.produto) }
+    }
+    return { tipo: item.tipo, qtd }
+  } catch {
+    return null
+  }
 }
 
-/** Lê um backup (formato novo {versao, pedidos} ou lista antiga) já normalizado. */
+/** Lê backup versão 1 (tipo/qtd) ou versão 2 (itens), sempre normalizado. */
 export function lerBackup(texto) {
   let json
   try {
@@ -196,24 +298,54 @@ export function lerBackup(texto) {
   } catch {
     falhar('Arquivo de backup inválido.')
   }
+
   const lista = Array.isArray(json) ? json : json?.pedidos
-  if (!Array.isArray(lista) || !lista.every(pedidoValido)) {
-    falhar('Arquivo de backup inválido.')
+  if (!Array.isArray(lista)) falhar('Arquivo de backup inválido.')
+
+  if (!Array.isArray(json)) {
+    const versao = json?.versao
+    if (versao !== undefined && versao !== 1 && versao !== 2) {
+      falhar(`Versão de backup não suportada: ${versao}.`)
+    }
   }
+
   try {
     const vistos = new Set()
     return lista
-      .map(p => ({
-        id: p.id,
-        nome: String(p.nome).trim(),
-        tel: String(p.tel ?? '').replace(/\D/g, ''),
-        tipo: p.tipo,
-        data: validarData(p.data),
-        hora: validarHora(p.hora),
-        qtd: Number(p.qtd),
-        obs: String(p.obs ?? '').trim() || OBS_PADRAO,
-        retirado: Boolean(p.retirado),
-      }))
+      .map(p => {
+        if (!p || typeof p !== 'object') falhar('Pedido inválido no backup.')
+        if (typeof p.id !== 'string' || !p.id) falhar('Pedido sem identificador.')
+        if (typeof p.nome !== 'string' || !p.nome.trim()) falhar('Pedido sem nome.')
+
+        const itens = consolidarItens(
+          itensDoPedido(p).map(item => {
+            const validado = itemBackup(item)
+            if (!validado) falhar(`Item inválido no pedido de ${p.nome}.`)
+            return validado
+          }),
+        )
+        if (!itens.length) falhar(`Pedido de ${p.nome} sem itens.`)
+
+        for (const item of itens) {
+          try {
+            if (item.tipo === 'C') validarPeso(item.qtd)
+            else validarUnidades(item.qtd)
+          } catch {
+            falhar(`A soma das quantidades do pedido de ${p.nome} passou do limite.`)
+          }
+        }
+
+        return {
+          id: p.id,
+          nome: p.nome.trim(),
+          tel: String(p.tel ?? '').replace(/\D/g, ''),
+          data: validarData(p.data),
+          hora: validarHora(p.hora),
+          obs: String(p.obs ?? '').trim() || OBS_PADRAO,
+          retirado: Boolean(p.retirado),
+          itens,
+        }
+      })
       // Um backup com id repetido criaria duas linhas com a mesma key no React.
       .filter(p => {
         if (vistos.has(p.id)) return false
@@ -231,6 +363,14 @@ export function pedidoReducer(estado, acao) {
   switch (acao.type) {
     case 'adicionar':
       return [...estado, acao.pedido]
+    case 'editar': {
+      if (!estado.some(p => p.id === acao.pedido.id)) return estado
+      return estado.map(p =>
+        p.id === acao.pedido.id
+          ? { ...acao.pedido, id: p.id, retirado: p.retirado }
+          : p,
+      )
+    }
     case 'alternar':
       return estado.map(p => (p.id === acao.id ? { ...p, retirado: !p.retirado } : p))
     case 'excluir':
@@ -259,7 +399,7 @@ export function filtrarPedidos(pedidos, filtros) {
       if (filtros.status === 'retirados') return p.retirado
       return true
     })
-    .filter(p => filtros.tipo === 'todos' || p.tipo === filtros.tipo)
+    .filter(p => temTipo(p, filtros.tipo))
     .filter(p => !busca || normalizar(p.nome).includes(busca))
     .sort(
       (a, b) =>
@@ -274,12 +414,20 @@ export function filtrarPedidos(pedidos, filtros) {
 export function calcularTotais(pedidos, dia) {
   const doDia = pedidos.filter(p => !dia || p.data === dia)
   const pendentes = doDia.filter(p => !p.retirado)
-  const soma = tipo =>
-    pendentes.filter(p => p.tipo === tipo).reduce((total, p) => total + Number(p.qtd), 0)
+  const totais = { frango: 0, carne: 0, outros: 0 }
+
+  for (const pedido of pendentes) {
+    for (const item of itensDoPedido(pedido)) {
+      const qtd = Number(item.qtd)
+      if (!(qtd > 0)) continue
+      if (item.tipo === 'F') totais.frango += qtd
+      else if (item.tipo === 'C') totais.carne += qtd
+      else if (item.tipo === 'O') totais.outros += qtd
+    }
+  }
 
   return {
-    frango: soma('F'),
-    carne: soma('C'),
+    ...totais,
     pendentes: pendentes.length,
     retirados: doDia.length - pendentes.length,
     total: doDia.length,

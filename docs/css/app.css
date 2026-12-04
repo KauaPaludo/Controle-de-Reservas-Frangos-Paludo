@@ -22,6 +22,8 @@
   --frango-bg: #fbeccd;
   --carne: #9b2233;
   --carne-bg: #f8dfe2;
+  --outros: #3d5a86;
+  --outros-bg: #e3ebf7;
 
   --ok: #196b4a;
   --ok-ink: #ffffff;
@@ -55,6 +57,8 @@
     --frango-bg: #3a2d15;
     --carne: #ef8e9b;
     --carne-bg: #3d1b21;
+    --outros: #a3c0ee;
+    --outros-bg: #1d2a3f;
 
     --ok: #64c99b;
     --ok-ink: #10261c;
@@ -205,6 +209,9 @@ h3 {
   .painel--novo {
     position: sticky;
     top: 84px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -334,7 +341,7 @@ h3 {
 /* tipo: radios nativos escondidos, rótulo inteiro clicável */
 .segmentado {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 8px;
@@ -396,8 +403,97 @@ h3 {
   color: var(--carne);
 }
 
+.segmento--ativo.segmento--outros {
+  background: var(--outros-bg);
+  border-color: var(--outros);
+  color: var(--outros);
+}
+
 .segmento--ativo small {
   color: inherit;
+}
+
+/* vários itens no mesmo pedido */
+.itens {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.itens__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+.itens__cabecalho h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.itens__cabecalho p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.itens__adicionar {
+  justify-self: start;
+}
+
+.item {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.item__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.item__numero {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.item__remover {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+}
+
+.segmentado--item {
+  background: var(--surface-2);
+}
+
+.formulario--modal {
+  margin-top: 0;
+}
+
+.formulario__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.formulario__acoes .botao {
+  flex: 1 1 140px;
 }
 
 /* ------------------------------------------------------------------ botões */
@@ -473,6 +569,53 @@ h3 {
 
 .botao--excluir:hover {
   background: var(--danger-bg);
+}
+
+/* ------------------------------------------------------------------ abas de tipo */
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.aba {
+  flex: 1 1 110px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.aba:hover {
+  background: var(--surface);
+}
+
+.aba--ativa {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--brand);
+  box-shadow: 0 1px 2px rgba(50, 40, 20, 0.08);
+}
+
+.aba--ativa.aba--O {
+  color: var(--outros);
 }
 
 /* ------------------------------------------------------------------ filtros/resumo */
@@ -579,10 +722,18 @@ h3 {
   color: var(--carne);
 }
 
+.indicador--outros {
+  background: var(--outros-bg);
+  border-color: transparent;
+  color: var(--outros);
+}
+
 .indicador--frango .indicador__rotulo,
 .indicador--carne .indicador__rotulo,
+.indicador--outros .indicador__rotulo,
 .indicador--frango .indicador__detalhe,
-.indicador--carne .indicador__detalhe {
+.indicador--carne .indicador__detalhe,
+.indicador--outros .indicador__detalhe {
   color: inherit;
 }
 
@@ -645,6 +796,20 @@ h3 {
   opacity: 0.85;
 }
 
+.pedido__itens {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 94px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido__itens .pedido__qtd {
+  min-width: 0;
+}
+
 .pedido__qtd--F {
   background: var(--frango-bg);
   color: var(--frango);
@@ -653,6 +818,15 @@ h3 {
 .pedido__qtd--C {
   background: var(--carne-bg);
   color: var(--carne);
+}
+
+.pedido__qtd--O {
+  background: var(--outros-bg);
+  color: var(--outros);
+}
+
+.pedido__qtd--O span {
+  opacity: 1;
 }
 
 .pedido__corpo {
@@ -700,6 +874,18 @@ h3 {
   color: var(--ink-soft);
 }
 
+.pedido__produtos {
+  margin: 7px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.pedido__produtos strong {
+  color: var(--muted);
+  font-weight: 700;
+}
+
 .pedido__acoes {
   display: flex;
   flex-direction: column;
@@ -744,10 +930,11 @@ h3 {
   .pedido__acoes {
     grid-column: 1 / -1;
     flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .pedido__acoes .botao {
-    flex: 1;
+    flex: 1 1 auto;
   }
 }
 
@@ -792,7 +979,9 @@ h3 {
 }
 
 .modal {
-  width: min(460px, 100%);
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   padding: 20px;
   border-radius: var(--raio);
   background: var(--surface);
